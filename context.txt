@@ -1,0 +1,456 @@
+================================================================
+CONTEXT FILE — B612 TALENT PASSPORT ANALYTICS
+Proyecto de Ingeniería y Ciencia de Datos
+Fecha: Junio 2026
+================================================================
+
+PROPÓSITO DE ESTE ARCHIVO
+--------------------------
+Este archivo describe completamente el proyecto para que cualquier
+herramienta de IA (ChatGPT, Gemini, Claude, Copilot, etc.) tenga
+el contexto necesario para continuar el trabajo sin partir de cero.
+
+================================================================
+1. ¿QUÉ ES B612?
+================================================================
+
+B612 es una plataforma web Scrum + gamificación para desarrolladores
+en formación (coders) del programa Riwi. Permite:
+
+- Gestionar sprints y user stories por célula (equipo)
+- Realizar evaluaciones técnicas (retrospectivas, peer reviews)
+- Asignar roles: coder, tech lead (TL), facilitador
+- Gamificación: roses (reconocimientos), badges, medals
+- Registrar asistencia, compromisos y comportamiento profesional
+
+La BD de B612 es PostgreSQL sobre una VPS con acceso externo.
+Tiene 24 tablas principales (ver sección 3).
+
+================================================================
+2. ¿QUÉ HACE ESTE PROYECTO?
+================================================================
+
+PROBLEMA ORIGINAL:
+El equipo de datos necesita calcular KPIs de empleabilidad para
+cada coder, sin afectar la aplicación de producción B612.
+Consultar KPIs directamente desde el OLTP podría tumbar la app
+por locks, saturación de conexiones y consumo de CPU/RAM.
+
+SOLUCIÓN IMPLEMENTADA:
+Pipeline ETL en AWS que:
+1. Extrae datos del OLTP diariamente (Lambda, pg8000, pg8000)
+2. Almacena en S3 como CSV (zona raw)
+3. Transforma y calcula 24 KPIs con PySpark en Glue (zona curated)
+4. Genera un dashboard HTML interactivo con OpenAI y Chart.js
+
+OBJETIVO FINAL DE LOS KPIs:
+Los KPIs calculados serán consumidos por:
+a) Una máquina local que hace match de coders con vacantes laborales
+b) Dashboards de seguimiento para dirección académica y TLs
+
+================================================================
+3. ESQUEMA DE LA BASE DE DATOS OLTP (PostgreSQL)
+================================================================
+
+Tablas principales (24 en total):
+
+users            — id, first_name, last_name, email, role, ...
+coders           — id, user_id, clan_id, ...
+clans            — id, name, facilitator_id, ...
+cell_assignments — id, coder_id, clan_id, sprint_id, role, ...
+sprints          — id, clan_id, name, start_date, end_date, status, ...
+user_stories     — id, sprint_id, coder_id, title, status, points, ...
+evaluations      — id, coder_id, sprint_id, evaluator_id, ceremony_type, ...
+evaluation_scores — id, evaluation_id, criterion_id, score (0-5), ...
+evaluation_criteria — id, name, dimension, weight, ...
+roses            — id, sender_id, receiver_id, sprint_id, message, ...
+badges           — id, coder_id, name, category, awarded_at, ...
+medals           — id, coder_id, type, sprint_id, ...
+commitments      — id, coder_id, sprint_id, description, fulfilled, ...
+attendance       — id, coder_id, sprint_id, date, status, ...
+peer_reviews     — id, reviewer_id, reviewee_id, sprint_id, score, ...
+self_assessments — id, coder_id, sprint_id, score, notes, ...
+(+ 8 tablas auxiliares de configuración y relaciones)
+
+NOTAS IMPORTANTES DEL ESQUEMA:
+- user_stories NO tiene timestamps de cambio de estado → imposible calcular Lead Time ni Cycle Time
+- evaluations.ceremony_type puede ser: 'retrospective', 'peer_review', 'sprint_review'
+- evaluation_scores.score va de 0 a 5 (se multiplica x20 para escala 0-100)
+- roses son reconocimientos positivos entre coders
+- clans = células (equipos de trabajo)
+
+================================================================
+4. ARQUITECTURA AWS DEL PIPELINE ETL
+================================================================
+
+FLUJO COMPLETO:
+EventBridge Scheduler (12:00 UTC diario)
+  → Step Functions (orquestador)
+    → Check idempotencia (S3 marker file)
+      → Si ya corrió: skip
+      → Si no corrió:
+        → Lambda extract.py
+          → Conecta a PostgreSQL vía pg8000 (pure Python)
+          → Extrae 17 tablas como CSV
+          → Sube a s3://b612-data-lake/raw/<tabla>/exec_date=YYYY-MM-DD/
+          → Escribe marker: raw/_control/date=YYYY-MM-DD/.completed
+        → Glue Job transform_kpis.py (PySpark 4.0)
+          → Lee CSVs de S3 raw/
+          → Calcula 24 KPIs
+          → Escribe Parquet en s3://b612-data-lake/curated/
+
+RECURSOS AWS CREADOS (por deploy.sh):
+- S3 bucket: b612-data-lake (us-east-1)
+- Secrets Manager: b612/db-credentials (host, port, dbname, user, password)
+- IAM Role: b612-lambda-role (S3, Secrets Manager, Glue, CloudWatch)
+- IAM Role: b612-glue-role (S3, CloudWatch)
+- Lambda Layer: b612-pg8000-layer (pg8000==1.31.2, scramp==1.4.4)
+- Lambda: b612-extract (Python 3.12, 512MB, timeout 300s)
+- Glue Job: b612-transform-kpis (PySpark, Glue 4.0, G.1X, 2 workers)
+- Step Functions: b612-etl-pipeline
+- EventBridge: b612-daily-etl-trigger (cron 0 12 * * ? *)
+
+IDEMPOTENCIA:
+Antes de extraer, Lambda verifica si existe:
+s3://b612-data-lake/raw/_control/date=YYYY-MM-DD/.completed
+Si existe → retorna {"status": "skipped"}
+Si no existe → extrae, sube CSVs, crea el marker
+
+S3 STRUCTURE:
+s3://b612-data-lake/
+├── raw/
+│   ├── _control/date=YYYY-MM-DD/.completed   ← marker idempotencia
+│   ├── users/exec_date=YYYY-MM-DD/*.csv
+│   ├── coders/exec_date=YYYY-MM-DD/*.csv
+│   ├── ... (17 tablas)
+│   └── peer_reviews/exec_date=YYYY-MM-DD/*.csv
+└── curated/
+    ├── technical_excellence/
+    │   ├── kpi_001_tech_score/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_002_retro_score/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_003_code_review/exec_date=YYYY-MM-DD/*.parquet
+    │   └── kpi_004_acceptance_rate/exec_date=YYYY-MM-DD/*.parquet
+    ├── delivery_performance/
+    │   ├── kpi_005_story_completion/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_006_velocity/exec_date=YYYY-MM-DD/*.parquet
+    │   └── kpi_007_commitment_reliability/exec_date=YYYY-MM-DD/*.parquet
+    ├── team_collaboration/
+    │   ├── kpi_010_peer_review_score/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_011_team_participation/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_012_mentoring/exec_date=YYYY-MM-DD/*.parquet
+    │   └── kpi_013_collaboration_score/exec_date=YYYY-MM-DD/*.parquet
+    ├── professional_behavior/
+    │   ├── kpi_014_attendance/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_015_punctuality/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_016_commitment_fulfillment/exec_date=YYYY-MM-DD/*.parquet
+    │   └── kpi_017_professional_behavior/exec_date=YYYY-MM-DD/*.parquet
+    ├── achievements/
+    │   ├── kpi_018_roses/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_019_badges/exec_date=YYYY-MM-DD/*.parquet
+    │   ├── kpi_020_medals/exec_date=YYYY-MM-DD/*.parquet
+    │   └── kpi_021_recognition_score/exec_date=YYYY-MM-DD/*.parquet
+    ├── continuous_improvement/
+    │   ├── kpi_022_self_assessment/exec_date=YYYY-MM-DD/*.parquet
+    │   └── kpi_024_learning_velocity/exec_date=YYYY-MM-DD/*.parquet
+    ├── employment/
+    │   ├── employment_score/exec_date=YYYY-MM-DD/*.parquet    ← PRINCIPAL
+    │   └── kpi_lineage/exec_date=YYYY-MM-DD/*.parquet         ← CATÁLOGO
+    └── dimension_scores/
+        └── all_dimensions/exec_date=YYYY-MM-DD/*.parquet
+
+================================================================
+5. LOS 24 KPIs — DEFINICIONES Y FÓRMULAS
+================================================================
+
+DIMENSIÓN 1: EXCELENCIA TÉCNICA (peso 30%)
+------------------------------------------
+KPI-001 Technical Score
+  Fuente: evaluations, evaluation_scores, evaluation_criteria
+  Fórmula: AVG(score * 20) WHERE ceremony_type = 'retrospective'
+  Escala: 0-100
+
+KPI-002 Retrospective Score
+  Fuente: evaluations, evaluation_scores
+  Fórmula: AVG(score * 20) WHERE ceremony_type = 'retrospective'
+  Escala: 0-100
+
+KPI-003 Code Review Participation
+  Fuente: peer_reviews
+  Fórmula: COUNT(DISTINCT sprint_id WHERE reviewer_id = coder_id) / total_sprints * 100
+  Escala: 0-100
+
+KPI-004 Acceptance Rate
+  Fuente: user_stories
+  Fórmula: COUNT(status='done') / COUNT(*) * 100
+  Escala: 0-100
+
+DIMENSIÓN 2: DESEMPEÑO EN ENTREGA (peso 20%)
+-------------------------------------------
+KPI-005 Story Completion Rate
+  Fuente: user_stories, sprints
+  Fórmula: SUM(points WHERE status='done') / SUM(points) * 100
+  Escala: 0-100
+
+KPI-006 Sprint Velocity
+  Fuente: user_stories, sprints
+  Fórmula: AVG(SUM(points WHERE status='done') per sprint)
+  Normalizado: min-max sobre todos los coders → 0-100
+
+KPI-007 Commitment Reliability
+  Fuente: commitments
+  Fórmula: COUNT(fulfilled=true) / COUNT(*) * 100
+  Escala: 0-100
+
+KPI-008 Lead Time — GAP PENDIENTE
+  Motivo: user_stories sin timestamps de cambio de estado
+  Estado: gap_pending (retorna NULL)
+
+KPI-009 Cycle Time — GAP PENDIENTE
+  Motivo: mismo que KPI-008
+  Estado: gap_pending (retorna NULL)
+
+DIMENSIÓN 3: COLABORACIÓN DE EQUIPO (peso 15%)
+-----------------------------------------------
+KPI-010 Peer Review Score
+  Fuente: peer_reviews
+  Fórmula: AVG(score * 20) WHERE reviewee_id = coder_id
+  Escala: 0-100
+
+KPI-011 Team Participation Rate
+  Fuente: cell_assignments, sprints
+  Fórmula: sprints_activo / total_sprints_celula * 100
+  Escala: 0-100
+
+KPI-012 Mentoring Activity
+  Fuente: peer_reviews
+  Fórmula: COUNT(*) WHERE reviewer_id = coder_id (normalizado min-max)
+  Escala: 0-100
+
+KPI-013 Collaboration Score
+  Fuente: roses, peer_reviews
+  Fórmula: (roses_enviadas + peer_reviews_hechas) normalizado min-max
+  Escala: 0-100
+
+DIMENSIÓN 4: COMPORTAMIENTO PROFESIONAL (peso 10%)
+--------------------------------------------------
+KPI-014 Attendance Rate
+  Fuente: attendance
+  Fórmula: COUNT(status='present') / COUNT(*) * 100
+  Escala: 0-100
+
+KPI-015 Punctuality Rate
+  Fuente: attendance
+  Fórmula: COUNT(status='on_time') / COUNT(*) * 100
+  Escala: 0-100
+
+KPI-016 Commitment Fulfillment
+  Fuente: commitments
+  Fórmula: COUNT(fulfilled=true) / COUNT(*) * 100
+  Escala: 0-100
+
+KPI-017 Professional Behavior Score
+  Fuente: evaluations (ceremony_type='sprint_review')
+  Fórmula: AVG(score * 20)
+  Escala: 0-100
+
+DIMENSIÓN 5: LOGROS Y RECONOCIMIENTOS (peso 10%)
+-------------------------------------------------
+KPI-018 Roses Received
+  Fuente: roses
+  Fórmula: COUNT(*) WHERE receiver_id = coder_id (normalizado min-max)
+  Escala: 0-100
+
+KPI-019 Badges Earned
+  Fuente: badges
+  Fórmula: COUNT(*) WHERE coder_id (normalizado min-max)
+  Escala: 0-100
+
+KPI-020 Medals Count
+  Fuente: medals
+  Fórmula: COUNT(*) WHERE coder_id (normalizado min-max)
+  Escala: 0-100
+
+KPI-021 Recognition Score
+  Fuente: roses, badges, medals
+  Fórmula: AVG(KPI-018, KPI-019, KPI-020) normalizado
+  Escala: 0-100
+
+DIMENSIÓN 6: MEJORA CONTINUA (peso 15%)
+---------------------------------------
+KPI-022 Self-Assessment Score
+  Fuente: self_assessments
+  Fórmula: AVG(score * 20)
+  Escala: 0-100
+
+KPI-023 Trend Score — GAP PENDIENTE
+  Motivo: necesita ≥ 3 períodos históricos de datos
+  Estado: gap_pending (se activa cuando haya suficiente historia)
+
+KPI-024 Learning Velocity
+  Fuente: evaluation_scores, sprints (cronológico)
+  Fórmula: pendiente de último sprint vs primero, normalizado
+  Escala: 0-100
+
+EMPLOYMENT SCORE (composite):
+  = (dim_technical × 0.30) + (dim_delivery × 0.20)
+  + (dim_collaboration × 0.15) + (dim_professional × 0.10)
+  + (dim_achievements × 0.10) + (dim_continuous × 0.15)
+
+  Tiers: Alto ≥ 75 · Medio 50-74 · Bajo < 50
+
+NORMALIZACIÓN:
+  Todos los KPIs compuestos usan min-max normalization:
+  score_norm = (score - min) / (max - min) * 100
+  NULLs en dimensiones → default 0.0 (mayoría) o 50.0 (Professional, CI)
+  OLTP scores 0-5 → multiplicar × 20 para obtener 0-100
+
+================================================================
+6. ARCHIVOS DEL PROYECTO
+================================================================
+
+aws-pipeline/deploy.sh
+  Script bash completo de despliegue AWS CLI.
+  Variables a editar: DB_HOST, DB_NAME, DB_USER, DB_PASS.
+  Crea: S3, Secrets Manager, IAM, Lambda Layer, Lambda, Glue, SFN, EventBridge.
+  Incluye idempotencia y validación de credenciales.
+
+aws-pipeline/lambda/extract.py
+  Lambda Python 3.12. Extrae 17 tablas del OLTP con pg8000.
+  Maneja idempotencia con S3 marker file.
+  Salida: CSV por tabla en S3 raw/.
+
+aws-pipeline/lambda/requirements.txt
+  pg8000==1.31.2
+  scramp==1.4.4
+
+aws-pipeline/glue/transform_kpis.py
+  Glue PySpark 4.0. Lee S3 raw/, calcula 24 KPIs, escribe Parquet en curated/.
+  Incluye KPI_META (diccionario de metadatos/lineage por KPI).
+  Función save() inyecta columnas: kpi_id, kpi_name, dimension, source_tables, formula.
+  Escribe tabla kpi_lineage con catálogo de todos los KPIs.
+
+dashboard/dashboard_generator.py
+  Script Python que lee employment_score + raw tables de S3.
+  Llama OpenAI GPT-4o-mini para generar insights HTML.
+  Genera b612_dashboard.html standalone con Chart.js.
+  Args: --exec-date YYYY-MM-DD, --output nombre.html, --no-ai
+
+dashboard/requirements.txt
+  boto3>=1.34.0, pandas>=2.1.0, pyarrow>=14.0.0, s3fs>=2024.1.0, openai>=1.30.0
+
+================================================================
+7. DECISIONES TÉCNICAS Y JUSTIFICACIONES
+================================================================
+
+¿Por qué pg8000 y no psycopg2?
+  pg8000 es pure Python, no requiere compilación C.
+  psycopg2 necesita libpq que no está disponible en Lambda sin una
+  Lambda Layer compleja con binarios compilados para Amazon Linux.
+
+¿Por qué S3 Parquet y no RDS/Redshift?
+  Costo: S3 + Glue ~$1.86/mes vs RDS ~$15/mes mínimo.
+  Los consumidores (dashboard, match de empleos) son Python locales
+  que leen Parquet perfectamente con pandas + pyarrow.
+
+¿Por qué no consultar KPIs directamente desde el OLTP?
+  1. Lock contention con MVCC de PostgreSQL puede degradar la app
+  2. Saturación del pool de conexiones (max_connections ~100 en VPS)
+  3. Consumo de CPU/IO compite con la aplicación en la misma VPS
+  4. El OLTP no tiene historial inmutable: datos mutables imposibilitan
+     comparación histórica confiable
+  5. Los índices OLTP no están diseñados para queries analíticos
+  Ver: aws-pipeline/por-que-no-consultar-el-oltp.md
+
+¿Por qué OpenAI GPT-4o-mini para el dashboard?
+  Económico (~$0.05/mes a uso normal).
+  Suficiente para análisis de texto sobre datos JSON estructurados.
+  El output es HTML directamente embebible en el dashboard.
+
+¿Por qué HTML standalone para el dashboard?
+  Sin dependencia de servidor, firewall ni deploy.
+  El TL o director abre el archivo en su navegador y listo.
+  La exportación a PDF es trivial con window.print().
+
+================================================================
+8. GAPS CONOCIDOS Y PRÓXIMOS PASOS
+================================================================
+
+GAPS ACTUALES:
+- KPI-008 Lead Time: user_stories no tiene timestamps de estado
+  → Solución futura: agregar columna created_at/moved_at a user_stories en el OLTP
+- KPI-009 Cycle Time: mismo motivo
+- KPI-023 Trend Score: necesita ≥ 3 ejecuciones del pipeline para calcular tendencia
+  → Se activa automáticamente una vez que hay suficiente historia
+
+PRÓXIMOS PASOS SUGERIDOS:
+1. Conectar la salida de S3 con el sistema de match de vacantes (otro componente)
+2. Automatizar el envío del dashboard por email post-ejecución
+3. Agregar timestamps a user_stories en el OLTP para desbloquear KPI-008 y 009
+4. Cuando haya ≥ 3 meses de datos, implementar KPI-023 Trend Score
+5. Considerar AWS Athena como capa de consulta SQL sobre los Parquet de S3
+6. Agregar alertas CloudWatch si el pipeline falla
+
+================================================================
+9. VARIABLES DE ENTORNO Y CONFIGURACIÓN
+================================================================
+
+Para el pipeline ETL (en deploy.sh):
+  DB_HOST     = hostname o IP del PostgreSQL de B612
+  DB_PORT     = 5432
+  DB_NAME     = nombre de la base de datos
+  DB_USER     = usuario de solo lectura recomendado
+  DB_PASS     = contraseña
+  BUCKET      = b612-data-lake
+  REGION      = us-east-1
+  PROJECT     = b612
+
+Para el dashboard generator:
+  OPENAI_API_KEY  = sk-...
+  AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY (o aws configure)
+  AWS_DEFAULT_REGION = us-east-1
+
+================================================================
+10. COMANDOS ÚTILES DE REFERENCIA RÁPIDA
+================================================================
+
+# Verificar pipeline
+aws stepfunctions list-executions \
+  --state-machine-arn arn:aws:states:us-east-1:ACCOUNT_ID:stateMachine:b612-etl-pipeline \
+  --query 'executions[0].{status:status,start:startDate}'
+
+# Trigger manual
+aws stepfunctions start-execution \
+  --state-machine-arn arn:aws:states:us-east-1:ACCOUNT_ID:stateMachine:b612-etl-pipeline \
+  --input "{\"execution_date\": \"$(date +%Y-%m-%d)\"}"
+
+# Ver KPIs en S3
+aws s3 ls s3://b612-data-lake/curated/employment/employment_score/ --recursive
+
+# Leer KPIs con pandas (local)
+import pandas as pd, s3fs
+fs = s3fs.S3FileSystem()
+df = pd.read_parquet("s3://b612-data-lake/curated/employment/employment_score/", filesystem=fs)
+print(df.sort_values("employment_score", ascending=False).head(10))
+
+# Ver lineage de KPIs
+lineage = pd.read_parquet("s3://b612-data-lake/curated/employment/kpi_lineage/", filesystem=fs)
+print(lineage[["kpi_id","kpi_name","source_tables","status"]])
+
+# Generar dashboard
+cd dashboard/
+export OPENAI_API_KEY=sk-...
+python dashboard_generator.py --exec-date 2025-06-26
+
+# Teardown completo AWS
+aws events delete-rule --name b612-daily-etl-trigger
+aws stepfunctions delete-state-machine --state-machine-arn arn:...:b612-etl-pipeline
+aws glue delete-job --job-name b612-transform-kpis
+aws lambda delete-function --function-name b612-extract
+aws lambda delete-layer-version --layer-name b612-pg8000-layer --version-number 1
+aws secretsmanager delete-secret --secret-id b612/db-credentials --force-delete-without-recovery
+aws s3 rb s3://b612-data-lake --force
+
+================================================================
+FIN DEL CONTEXTO
+Equipo de Datos B612 · Junio 2026
+================================================================

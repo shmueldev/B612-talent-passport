@@ -1,0 +1,195 @@
+<svg width="900" height="560" viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <!-- Background -->
+  <rect width="900" height="560" fill="#0f172a" rx="12"/>
+
+  <!-- Header bar -->
+  <rect x="0" y="0" width="900" height="52" fill="#1e293b" rx="12"/>
+  <rect x="0" y="40" width="900" height="12" fill="#1e293b"/>
+  <text x="20" y="22" fill="#818cf8" font-size="15" font-weight="700">⬡ B612 · Talent Passport Dashboard</text>
+  <text x="20" y="40" fill="#64748b" font-size="10">Fecha de ejecución: 2025-06-26  ·  Generado: 2025-06-26 12:04</text>
+  <rect x="760" y="10" width="120" height="28" fill="#6366f1" rx="6"/>
+  <text x="820" y="29" fill="white" font-size="11" font-weight="600" text-anchor="middle">⬇ Descargar PDF</text>
+
+  <!-- Sidebar -->
+  <rect x="0" y="52" width="160" height="508" fill="#1e293b"/>
+  <text x="16" y="82" fill="#64748b" font-size="9" font-weight="600" letter-spacing="1">FILTROS</text>
+  <rect x="12" y="90" width="136" height="28" fill="#273549" rx="6"/>
+  <text x="20" y="109" fill="#94a3b8" font-size="10">Todas las células ▾</text>
+  <rect x="12" y="126" width="136" height="28" fill="#273549" rx="6"/>
+  <text x="20" y="145" fill="#94a3b8" font-size="10">Score mínimo: 0</text>
+  <rect x="12" y="162" width="136" height="28" fill="#273549" rx="6"/>
+  <text x="20" y="181" fill="#94a3b8" font-size="10">Todos los tiers ▾</text>
+
+  <!-- Sidebar stats -->
+  <rect x="12" y="210" width="136" height="100" fill="#273549" rx="8"/>
+  <text x="24" y="235" fill="#818cf8" font-size="20" font-weight="700">87</text>
+  <text x="24" y="248" fill="#64748b" font-size="9">Estudiantes visibles</text>
+  <text x="24" y="270" fill="#22c55e" font-size="20" font-weight="700">68.4</text>
+  <text x="24" y="283" fill="#64748b" font-size="9">Score promedio</text>
+  <text x="24" y="302" fill="#f59e0b" font-size="20" font-weight="700">12</text>
+  <text x="24" y="315" fill="#64748b" font-size="9">Células activas</text>
+
+  <!-- Summary cards -->
+  <!-- Card 1 -->
+  <rect x="170" y="62" width="118" height="70" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="184" y="88" fill="#818cf8" font-size="22" font-weight="700">87</text>
+  <text x="184" y="104" fill="#64748b" font-size="9">Total Estudiantes</text>
+
+  <!-- Card 2 -->
+  <rect x="296" y="62" width="118" height="70" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="310" y="88" fill="#22c55e" font-size="22" font-weight="700">68.4</text>
+  <text x="310" y="104" fill="#64748b" font-size="9">Score Promedio</text>
+  <text x="310" y="118" fill="#818cf8" font-size="8">Employment Score</text>
+
+  <!-- Card 3 -->
+  <rect x="422" y="62" width="118" height="70" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="436" y="88" fill="#22c55e" font-size="22" font-weight="700">94.2</text>
+  <text x="436" y="104" fill="#64748b" font-size="9">Top Performer</text>
+  <text x="436" y="118" fill="#818cf8" font-size="8">Ana García · Célula A</text>
+
+  <!-- Card 4 -->
+  <rect x="548" y="62" width="118" height="70" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="562" y="88" fill="#f59e0b" font-size="22" font-weight="700">74.8</text>
+  <text x="562" y="104" fill="#64748b" font-size="9">Célula Líder</text>
+  <text x="562" y="118" fill="#818cf8" font-size="8">Célula Alpha</text>
+
+  <!-- Card 5 -->
+  <rect x="674" y="62" width="100" height="70" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="688" y="88" fill="#22c55e" font-size="22" font-weight="700">31</text>
+  <text x="688" y="104" fill="#64748b" font-size="9">Tier Alto ≥75</text>
+
+  <!-- Card 6 -->
+  <rect x="782" y="62" width="100" height="70" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="796" y="88" fill="#ef4444" font-size="22" font-weight="700">18</text>
+  <text x="796" y="104" fill="#64748b" font-size="9">Tier Bajo &lt;50</text>
+
+  <!-- Ranking Chart area -->
+  <rect x="170" y="144" width="420" height="190" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="184" y="164" fill="#64748b" font-size="9" font-weight="600" letter-spacing="0.5">🏆 RANKING DE EMPLEABILIDAD</text>
+  <!-- Bars -->
+  <g>
+    <text x="185" y="183" fill="#94a3b8" font-size="8">Ana García</text>
+    <rect x="265" y="174" width="270" height="12" fill="#22c55e" rx="2"/>
+    <text x="539" y="183" fill="#22c55e" font-size="8" font-weight="600"> 94.2</text>
+
+    <text x="185" y="199" fill="#94a3b8" font-size="8">Luis Martínez</text>
+    <rect x="265" y="190" width="245" height="12" fill="#22c55e" rx="2"/>
+    <text x="514" y="199" fill="#22c55e" font-size="8" font-weight="600"> 85.7</text>
+
+    <text x="185" y="215" fill="#94a3b8" font-size="8">Sara López</text>
+    <rect x="265" y="206" width="220" height="12" fill="#22c55e" rx="2"/>
+    <text x="489" y="215" fill="#22c55e" font-size="8" font-weight="600"> 77.1</text>
+
+    <text x="185" y="231" fill="#94a3b8" font-size="8">Carlos Ruiz</text>
+    <rect x="265" y="222" width="190" height="12" fill="#f59e0b" rx="2"/>
+    <text x="459" y="231" fill="#f59e0b" font-size="8" font-weight="600"> 66.3</text>
+
+    <text x="185" y="247" fill="#94a3b8" font-size="8">María Torres</text>
+    <rect x="265" y="238" width="165" height="12" fill="#f59e0b" rx="2"/>
+    <text x="434" y="247" fill="#f59e0b" font-size="8" font-weight="600"> 57.8</text>
+
+    <text x="185" y="263" fill="#94a3b8" font-size="8">Pedro Gómez</text>
+    <rect x="265" y="254" width="130" height="12" fill="#f59e0b" rx="2"/>
+    <text x="399" y="263" fill="#f59e0b" font-size="8" font-weight="600"> 45.4</text>
+
+    <text x="185" y="279" fill="#94a3b8" font-size="8">Diego Mora</text>
+    <rect x="265" y="270" width="100" height="12" fill="#ef4444" rx="2"/>
+    <text x="369" y="279" fill="#ef4444" font-size="8" font-weight="600"> 35.1</text>
+
+    <text x="185" y="295" fill="#94a3b8" font-size="8">+ 80 más...</text>
+    <text x="265" y="295" fill="#64748b" font-size="8">···</text>
+
+    <text x="185" y="325" fill="#64748b" font-size="8">0        25       50       75      100</text>
+  </g>
+
+  <!-- Radar Chart area -->
+  <rect x="598" y="144" width="284" height="190" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="612" y="164" fill="#64748b" font-size="9" font-weight="600" letter-spacing="0.5">🎯 PERFIL POR DIMENSIONES</text>
+  <text x="612" y="178" fill="#6366f1" font-size="8">Ana García · Célula A</text>
+  <!-- Radar hexagon mockup -->
+  <g transform="translate(740,255)">
+    <!-- Rings -->
+    <polygon points="0,-55 47,-27 47,27 0,55 -47,27 -47,-27" fill="none" stroke="#334155" stroke-width="1"/>
+    <polygon points="0,-41 35,-20 35,20 0,41 -35,20 -35,-20" fill="none" stroke="#334155" stroke-width="1"/>
+    <polygon points="0,-27 23,-13 23,13 0,27 -23,13 -23,-27" fill="none" stroke="#334155" stroke-width="1"/>
+    <!-- Data shape -->
+    <polygon points="0,-52 43,-22 40,24 0,48 -38,20 -35,-24" fill="rgba(99,102,241,0.2)" stroke="#6366f1" stroke-width="1.5"/>
+    <!-- Points -->
+    <circle cx="0" cy="-52" r="3" fill="#818cf8"/>
+    <circle cx="43" cy="-22" r="3" fill="#818cf8"/>
+    <circle cx="40" cy="24" r="3" fill="#818cf8"/>
+    <circle cx="0" cy="48" r="3" fill="#818cf8"/>
+    <circle cx="-38" cy="20" r="3" fill="#818cf8"/>
+    <circle cx="-35" cy="-24" r="3" fill="#818cf8"/>
+    <!-- Labels -->
+    <text x="0" y="-62" fill="#94a3b8" font-size="7" text-anchor="middle">Técnica</text>
+    <text x="55" y="-22" fill="#94a3b8" font-size="7" text-anchor="start">Entrega</text>
+    <text x="55" y="28" fill="#94a3b8" font-size="7" text-anchor="start">Colabo.</text>
+    <text x="0" y="65" fill="#94a3b8" font-size="7" text-anchor="middle">Profesional</text>
+    <text x="-55" y="28" fill="#94a3b8" font-size="7" text-anchor="end">Logros</text>
+    <text x="-55" y="-22" fill="#94a3b8" font-size="7" text-anchor="end">Mejora</text>
+  </g>
+
+  <!-- Celulas chart -->
+  <rect x="170" y="344" width="200" height="170" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="184" y="364" fill="#64748b" font-size="9" font-weight="600" letter-spacing="0.5">🏢 RANKING POR CÉLULA</text>
+  <g>
+    <text x="184" y="384" fill="#94a3b8" font-size="8">Alpha</text>
+    <rect x="220" y="375" width="120" height="10" fill="#22c55e" rx="2"/>
+    <text x="344" y="384" fill="#22c55e" font-size="7"> 74.8</text>
+    <text x="184" y="400" fill="#94a3b8" font-size="8">Beta</text>
+    <rect x="220" y="391" width="105" height="10" fill="#22c55e" rx="2"/>
+    <text x="329" y="400" fill="#22c55e" font-size="7"> 70.2</text>
+    <text x="184" y="416" fill="#94a3b8" font-size="8">Gamma</text>
+    <rect x="220" y="407" width="90" height="10" fill="#f59e0b" rx="2"/>
+    <text x="314" y="416" fill="#f59e0b" font-size="7"> 64.1</text>
+    <text x="184" y="432" fill="#94a3b8" font-size="8">Delta</text>
+    <rect x="220" y="423" width="75" height="10" fill="#f59e0b" rx="2"/>
+    <text x="299" y="432" fill="#f59e0b" font-size="7"> 55.7</text>
+    <text x="184" y="448" fill="#94a3b8" font-size="8">Epsilon</text>
+    <rect x="220" y="439" width="55" height="10" fill="#ef4444" rx="2"/>
+    <text x="279" y="448" fill="#ef4444" font-size="7"> 42.3</text>
+    <line x1="184" y1="462" x2="366" y2="462" stroke="#334155" stroke-width="0.5"/>
+    <text x="184" y="490" fill="#64748b" font-size="8">0    25    50   75  100</text>
+  </g>
+
+  <!-- Distribution chart -->
+  <rect x="378" y="344" width="210" height="170" fill="#1e293b" rx="8" stroke="#334155" stroke-width="1"/>
+  <text x="392" y="364" fill="#64748b" font-size="9" font-weight="600" letter-spacing="0.5">📊 DISTRIBUCIÓN DE SCORES</text>
+  <!-- Histogram bars -->
+  <g transform="translate(392,460)">
+    <rect x="0"   y="-20" width="14" height="20" fill="#ef4444" rx="1"/>
+    <rect x="16"  y="-15" width="14" height="15" fill="#ef4444" rx="1"/>
+    <rect x="32"  y="-10" width="14" height="10" fill="#ef4444" rx="1"/>
+    <rect x="48"  y="-18" width="14" height="18" fill="#ef4444" rx="1"/>
+    <rect x="64"  y="-25" width="14" height="25" fill="#ef4444" rx="1"/>
+    <rect x="80"  y="-40" width="14" height="40" fill="#f59e0b" rx="1"/>
+    <rect x="96"  y="-55" width="14" height="55" fill="#f59e0b" rx="1"/>
+    <rect x="112" y="-50" width="14" height="50" fill="#f59e0b" rx="1"/>
+    <rect x="128" y="-35" width="14" height="35" fill="#22c55e" rx="1"/>
+    <rect x="144" y="-20" width="14" height="20" fill="#22c55e" rx="1"/>
+    <line x1="0" y1="0" x2="170" y2="0" stroke="#334155" stroke-width="0.5"/>
+    <text x="0"   y="12" fill="#64748b" font-size="7">0</text>
+    <text x="64"  y="12" fill="#64748b" font-size="7">40</text>
+    <text x="112" y="12" fill="#64748b" font-size="7">70</text>
+    <text x="154" y="12" fill="#64748b" font-size="7">100</text>
+  </g>
+
+  <!-- AI Insights area -->
+  <rect x="596" y="344" width="286" height="170" fill="#1e293b" rx="8" stroke="#6366f1" stroke-width="1"/>
+  <text x="610" y="364" fill="#818cf8" font-size="9" font-weight="600" letter-spacing="0.5">💡 ANÁLISIS DE INTELIGENCIA ARTIFICIAL</text>
+  <line x1="610" y1="370" x2="868" y2="370" stroke="#334155" stroke-width="0.5"/>
+  <text x="610" y="388" fill="#64748b" font-size="8" font-weight="600">Resumen Ejecutivo</text>
+  <text x="610" y="400" fill="#94a3b8" font-size="8">El grupo muestra un desempeño sólido en</text>
+  <text x="610" y="412" fill="#94a3b8" font-size="8">Excelencia Técnica (promedio 72.1) pero</text>
+  <text x="610" y="424" fill="#94a3b8" font-size="8">requiere atención en Mejora Continua (58.3).</text>
+  <text x="610" y="440" fill="#22c55e" font-size="8" font-weight="600">✓ Fortalezas: Técnica, Colaboración</text>
+  <text x="610" y="454" fill="#f59e0b" font-size="8" font-weight="600">⚠ Mejora: Entrega, Mejora Continua</text>
+  <text x="610" y="470" fill="#818cf8" font-size="8" font-weight="600">🏆 Top: Ana García · Luis Martínez · Sara López</text>
+  <text x="610" y="484" fill="#94a3b8" font-size="8">Recomendación: implementar retrospectivas</text>
+  <text x="610" y="496" fill="#94a3b8" font-size="8">semanales de mejora continua por célula.</text>
+
+  <!-- Bottom bar -->
+  <rect x="0" y="540" width="900" height="20" fill="#1e293b"/>
+  <text x="450" y="554" fill="#334155" font-size="8" text-anchor="middle">B612 Talent Passport Analytics · Dashboard interactivo con Chart.js · Filtros dinámicos · Exportación PDF</text>
+</svg>
